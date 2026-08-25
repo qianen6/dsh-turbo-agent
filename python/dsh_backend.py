@@ -272,6 +272,7 @@ class DshBackend(Backend):
                 "api_key": api_key,
             }
             params.pop("stream", None)
+            params.pop("stream_options", None)
             response = (
                 await deepseek_direct_completion(**params)
                 if name == VISION_WIRE_MODEL

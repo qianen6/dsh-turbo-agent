@@ -1,4 +1,5 @@
 import asyncio
+import io
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -10,6 +11,7 @@ from dsh_backend import (
     extract_verifier_images,
     selected_model_entries,
 )
+import supervised_turbo
 
 
 MODELS = [
@@ -32,6 +34,19 @@ MODELS = [
         "max_tokens": 64,
     },
 ]
+
+
+class ManagedStdioTest(unittest.TestCase):
+    def test_reconfigures_gbk_streams_for_unicode_model_logs(self):
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="gbk", errors="strict")
+        supervised_turbo._configure_stdio_utf8((stream,))
+        stream.write("你好 👋")
+        stream.flush()
+
+        self.assertEqual(stream.encoding.lower().replace("-", ""), "utf8")
+        self.assertEqual(stream.errors, "backslashreplace")
+        self.assertIn("👋".encode("utf-8"), raw.getvalue())
 
 
 class SelectedModelEntriesTest(unittest.TestCase):
@@ -101,6 +116,8 @@ class RoutedGatherTest(unittest.IsolatedAsyncioTestCase):
                     "model": "deepseek/deepseek-v4-flash",
                     "messages": [],
                     "max_tokens": 9,
+                    "stream": True,
+                    "stream_options": {"include_usage": True},
                 }
             )
         self.assertEqual(len(results), 3)
@@ -108,6 +125,8 @@ class RoutedGatherTest(unittest.IsolatedAsyncioTestCase):
         for call in completion.await_args_list:
             self.assertEqual(call.kwargs["model"], "deepseek/deepseek-v4-flash")
             self.assertEqual(call.kwargs["max_tokens"], 9)
+            self.assertNotIn("stream", call.kwargs)
+            self.assertNotIn("stream_options", call.kwargs)
 
     async def test_vision_bypasses_litellm_to_preserve_image_blocks(self):
         backend = DshBackend.__new__(DshBackend)

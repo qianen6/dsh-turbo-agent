@@ -6,12 +6,22 @@ import argparse
 import ctypes
 from ctypes import wintypes
 import os
+import sys
 import threading
 import time
 
 import uvicorn
 
 from dsh_backend import DshProxyServer
+
+
+def _configure_stdio_utf8(streams=None) -> None:
+    """Keep Unicode model/log text from crashing a Windows GBK pipe."""
+    targets = (sys.stdout, sys.stderr) if streams is None else streams
+    for stream in targets:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def _watch_parent_windows(parent_pid: int) -> None:
@@ -49,6 +59,7 @@ def _watch_parent(parent_pid: int) -> None:
 
 
 def main() -> None:
+    _configure_stdio_utf8()
     parser = argparse.ArgumentParser()
     parser.add_argument("--parent-pid", required=True, type=int)
     parser.add_argument("--host", default="127.0.0.1")
