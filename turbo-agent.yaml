@@ -16,6 +16,13 @@ backend:
       temperature: 1
       thinking: high
       max_tokens: 65536
+    - name: deepseek/deepseek-v4-flash-vision-exp
+      api_key: $DEEPSEEK_API_KEY
+      # Any integer 1-16. Images are forwarded to every candidate and verifier.
+      num_candidates: 3
+      temperature: 1
+      thinking: high
+      max_tokens: 65536
 
 verifier:
   model:

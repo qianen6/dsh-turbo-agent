@@ -1,3 +1,3 @@
 name: TurboAgent 模式
-description: 标准模式的全部能力；自动将本会话的 Flash/Pro 请求送入 TurboAgent 多候选验证，其他模式保持普通路由。
+description: 标准模式的全部能力；自动将本会话选择的 Flash、Pro 或 Vision 送入图像感知的 TurboAgent 多候选验证。
 order: 3

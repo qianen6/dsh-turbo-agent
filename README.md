@@ -8,22 +8,29 @@ LLM-as-a-Verifier `0.2.0` on Windows.
 The plugin installs a selectable **TurboAgent 模式**, starts a pinned Python
 TurboAgent environment, reuses the Harness
 `DEEPSEEK_API_KEY` credential reference without writing the secret to disk, and
-adds a `turbo-agent` OpenAI-compatible route through the shipped `llm-pi-ai`
-adapter. The native `deepseek-official` route is not changed.
+registers a hidden `turbo-agent` transport through the official DeepSeek
+adapter. The native `deepseek-official` route and its model catalog are not
+changed.
 
 ## Models
 
-- `turbo-agent / deepseek/deepseek-v4-flash`
-- `turbo-agent / deepseek/deepseek-v4-pro`
+- `DeepSeek-V4-Flash`
+- `DeepSeek-V4-Pro`
+- `DeepSeek-V4-Flash-Vision-Exp`
 
 Ordinary presets keep their normal model route. Selecting **TurboAgent 模式**
-automatically maps the session's Flash/Pro choice to the matching verified
-route; users do not need to change the provider manually.
+automatically maps the session's official Flash, Pro, or Vision choice to a
+hidden Best-of-N route; users do not change the provider or select duplicate
+`Verified` models. The hidden provider advertises an empty catalog, so the
+model picker continues to show only the three official entries above.
 
 Each request generates three candidates from the model selected in Harness;
-Flash and Pro are never mixed into one candidate pool. DeepSeek V4 Flash
-performs the fine-grained verifier pass with majority-vote short-circuiting and
-a two-pivot tournament.
+models are never mixed into one candidate pool. Vision requests forward the
+same prepared images to every candidate and to
+`deepseek-v4-flash-vision-exp` for the fine-grained verifier pass. Text-only
+requests use DeepSeek V4 Flash as the verifier. Both paths keep the
+two-pivot tournament; only text requests use the majority-vote short circuit,
+because identical Vision answers still need to be checked against the image.
 
 ## Requirements
 
@@ -41,10 +48,11 @@ cd dsh-turbo-agent
 ```
 
 The installer creates a repository-local `.venv`, installs the pinned Python
-dependency, copies the non-secret configuration to
-`%USERPROFILE%\.dsh\turbo-agent\turbo-agent.yaml` if absent, and adds the
-plugin to the selected Harness profile and installs the Agent preset. Restart
-Harness and choose **TurboAgent 模式** from the mode selector.
+dependency, creates or migrates the non-secret configuration at
+`%USERPROFILE%\.dsh\turbo-agent\turbo-agent.yaml`, and adds the plugin to the
+selected Harness profile and installs the Agent preset. Existing Flash/Pro
+candidate and reasoning settings are preserved when the Vision entry is added.
+Restart Harness and choose **TurboAgent 模式** from the mode selector.
 
 ## Mode settings
 
@@ -52,6 +60,7 @@ Open **Settings → TurboAgent** in Harness to configure:
 
 - Flash candidate concurrency: 1–16
 - Pro candidate concurrency: 1–16
+- Vision candidate concurrency: 1–16
 - Reasoning effort: `off`, `low`, `high`, or `max`
 
 Saving restarts only the managed proxy. Harness and existing conversations stay
@@ -59,12 +68,12 @@ online. The values are stored in the non-secret runtime YAML.
 
 ### Command-line configuration
 
-Flash and Pro are independently configurable from 1 through 16 candidates.
+Flash, Pro, and Vision are independently configurable from 1 through 16 candidates.
 The official self-verification tiers, Best-of-3 and Best-of-5, are included.
 For example:
 
 ```powershell
-.\scripts\Set-TurboAgentCandidates.ps1 -Flash 3 -Pro 5
+.\scripts\Set-TurboAgentCandidates.ps1 -Flash 3 -Pro 5 -Vision 3
 .\scripts\Set-TurboAgentCandidates.ps1 -ReasoningEffort max
 ```
 
@@ -94,7 +103,7 @@ The visualizer is available locally at <http://127.0.0.1:18888/visualizer>.
 
 ```powershell
 node --check lib/index.js
-node --test test/plugin.test.mjs
+npm test
 $env:PYTHONPATH = Join-Path $PWD 'python'
 .\.venv\Scripts\python.exe -m unittest discover -s test -p 'test_*.py' -v
 ```

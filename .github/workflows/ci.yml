@@ -22,7 +22,7 @@ jobs:
         run: |
           node --check lib/index.js
           node --check lib/client.js
-          node --test test/*.test.mjs
+          npm test
       - name: Check Python
         shell: pwsh
         run: |

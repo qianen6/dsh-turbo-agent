@@ -30,11 +30,16 @@ test('rejects invalid ports and credential references', () => {
   )
 })
 
-test('publishes the two configured verified model ids', () => {
+test('tracks all three official models behind the hidden adapter', () => {
   assert.deepEqual([...__test.EXPECTED_MODELS], [
     'deepseek/deepseek-v4-flash',
     'deepseek/deepseek-v4-pro',
+    'deepseek/deepseek-v4-flash-vision-exp',
   ])
+  assert.deepEqual(
+    __test.INTERNAL_MODELS.find((model) => model.id.endsWith('vision-exp'))?.inputModalities,
+    ['text', 'image'],
+  )
 })
 
 test('reads mode candidates and common reasoning effort', () => {
@@ -48,11 +53,15 @@ test('reads mode candidates and common reasoning effort', () => {
     - name: deepseek/deepseek-v4-pro
       num_candidates: 3
       thinking: low
+    - name: deepseek/deepseek-v4-flash-vision-exp
+      num_candidates: 4
+      thinking: low
 `)
   try {
     assert.deepEqual(readModeSettings(path), {
       flashCandidates: 5,
       proCandidates: 3,
+      visionCandidates: 4,
       reasoningEffort: 'low',
     })
   } finally {

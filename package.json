@@ -1,7 +1,7 @@
 {
   "name": "@dsh-external/dsh-turbo-agent",
-  "version": "0.2.0",
-  "description": "DeepSeek Harness integration for TurboAgent: loopback-only managed proxy plus a verified OpenAI-compatible model route.",
+  "version": "0.3.0",
+  "description": "Selectable DeepSeek Harness TurboAgent mode with hidden Best-of-N routing for Flash, Pro, and Vision.",
   "private": true,
   "type": "module",
   "main": "./lib/index.js",
@@ -25,7 +25,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/client.test.mjs test/mode.test.mjs test/plugin.test.mjs",
     "check": "node --check lib/index.js"
   },
   "license": "MIT",

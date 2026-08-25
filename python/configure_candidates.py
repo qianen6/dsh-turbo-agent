@@ -12,6 +12,7 @@ import tempfile
 MODEL_BY_OPTION = {
     "flash": "deepseek/deepseek-v4-flash",
     "pro": "deepseek/deepseek-v4-pro",
+    "vision": "deepseek/deepseek-v4-flash-vision-exp",
 }
 MAX_CANDIDATES = 16
 MODEL_LINE = re.compile(r"^(?P<indent>\s*)-\s+name:\s*(?P<name>\S+)\s*$")
@@ -27,6 +28,65 @@ REASONING_TO_YAML = {
     "high": "high",
     "max": "max",
 }
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
+    )
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as temp:
+            temp.write(text)
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise
+
+
+def ensure_current_schema(path: Path) -> bool:
+    """Add the Vision route to an existing v0.2 runtime config once."""
+    text = path.read_text(encoding="utf-8")
+    vision_model = MODEL_BY_OPTION["vision"]
+    if re.search(rf"^\s*-\s+name:\s*{re.escape(vision_model)}\s*$", text, re.M):
+        return False
+
+    flash_model = MODEL_BY_OPTION["flash"]
+    current_model = None
+    flash_candidates = 3
+    flash_thinking = "high"
+    for line in text.splitlines():
+        model_match = MODEL_LINE.match(line)
+        if model_match:
+            current_model = model_match.group("name")
+            continue
+        if current_model != flash_model:
+            continue
+        candidate_match = re.match(r"^\s*num_candidates:\s*(\d+)", line)
+        if candidate_match:
+            flash_candidates = int(candidate_match.group(1))
+        thinking_match = re.match(r"^\s*thinking:\s*(\S+)", line)
+        if thinking_match:
+            flash_thinking = thinking_match.group(1)
+
+    verifier = re.search(r"^verifier:\s*$", text, re.M)
+    if verifier is None:
+        raise ValueError("runtime config is missing the verifier section")
+    block = (
+        "    - name: deepseek/deepseek-v4-flash-vision-exp\n"
+        "      api_key: $DEEPSEEK_API_KEY\n"
+        "      # Images are forwarded to every candidate and verifier.\n"
+        f"      num_candidates: {flash_candidates}\n"
+        "      temperature: 1\n"
+        f"      thinking: {flash_thinking}\n"
+        "      max_tokens: 65536\n\n"
+    )
+    updated = text[: verifier.start()] + block + text[verifier.start() :]
+    _atomic_write(path, updated)
+    return True
 
 
 def update_config(
@@ -88,20 +148,7 @@ def update_config(
             )
         updated["reasoning"] = reasoning
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
-    )
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as temp:
-            temp.write("\n".join(output) + "\n")
-        os.replace(temp_name, path)
-    except Exception:
-        try:
-            os.unlink(temp_name)
-        except OSError:
-            pass
-        raise
+    _atomic_write(path, "\n".join(output) + "\n")
     return updated
 
 
@@ -115,16 +162,32 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--flash", type=int)
     parser.add_argument("--pro", type=int)
+    parser.add_argument("--vision", type=int)
     parser.add_argument("--reasoning", choices=tuple(REASONING_TO_YAML))
+    parser.add_argument("--ensure-current-schema", action="store_true")
     args = parser.parse_args()
     requested = {
         label: value
-        for label, value in (("flash", args.flash), ("pro", args.pro))
+        for label, value in (
+            ("flash", args.flash),
+            ("pro", args.pro),
+            ("vision", args.vision),
+        )
         if value is not None
     }
-    if not requested and args.reasoning is None:
-        parser.error("provide --flash, --pro, --reasoning, or a combination")
-    updated = update_config(args.config.resolve(), requested, args.reasoning)
+    if not requested and args.reasoning is None and not args.ensure_current_schema:
+        parser.error(
+            "provide --flash, --pro, --vision, --reasoning, or a combination"
+        )
+    path = args.config.resolve()
+    migrated = ensure_current_schema(path) if args.ensure_current_schema else False
+    updated = (
+        update_config(path, requested, args.reasoning)
+        if requested or args.reasoning is not None
+        else {}
+    )
+    if migrated:
+        updated["schema"] = "vision-added"
     print(
         "updated "
         + ", ".join(f"{label}={value}" for label, value in sorted(updated.items()))

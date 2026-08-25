@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-08-25
+
+- Keep only the three official DeepSeek models visible in the model picker.
+- Route Flash, Pro, and Vision through one hidden adapter when `TurboAgent 模式` is selected.
+- Add image-aware Best-of-N: every Vision candidate and the multimodal verifier receive the request images.
+- Always run the image-aware tournament for Vision, even when candidates are textually identical.
+- Add an independently configurable Vision candidate count from 1 through 16.
+- Migrate existing v0.2 runtime YAML by adding the Vision route without overwriting user settings.
+- Fail the verified request instead of silently selecting candidate zero when multimodal verification fails.
+- Make the JavaScript test command work consistently on Windows shells.
+
 ## 0.2.0 - 2026-08-25
 
 - Add a selectable `TurboAgent 模式` Agent preset based on the official Standard preset.

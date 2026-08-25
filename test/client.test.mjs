@@ -14,5 +14,7 @@ test('client registers a TurboAgent settings section', () => {
   assert.match(source, /window\.__ModuleLoader__\.load/)
   assert.match(source, /settings\.section/)
   assert.match(source, /Flash 候选并发数/)
+  assert.match(source, /Vision 候选并发数/)
+  assert.match(source, /visionCandidates/)
   assert.match(source, /reasoningEffort/)
 })
