@@ -1,0 +1,42 @@
+{
+  "name": "@dsh-external/dsh-turbo-agent",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness integration for TurboAgent: loopback-only managed proxy plus a verified OpenAI-compatible model route.",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "python",
+    "scripts",
+    "cordis.patch.yml",
+    "turbo-agent.yaml",
+    "requirements.txt",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check lib/index.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qianen6/dsh-turbo-agent.git"
+  },
+  "homepage": "https://github.com/qianen6/dsh-turbo-agent#readme",
+  "bugs": {
+    "url": "https://github.com/qianen6/dsh-turbo-agent/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

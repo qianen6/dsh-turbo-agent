@@ -1,0 +1,38 @@
+# TurboAgent integration bundle.
+#
+# The shipped pi-ai adapter is intentionally mounted dormant by dsh-base. This
+# layer gives it one hand-declared OpenAI-compatible route while leaving the
+# native deepseek-official route untouched. Removing this bundle removes the
+# route and restores the dormant base configuration automatically.
+
+- id: llm-pi-ai
+  config:
+    providers:
+      turbo-agent:
+        displayName: TurboAgent Verified
+        apiKeyEnv: DEEPSEEK_API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:18888/v1
+        compat:
+          thinkingFormat: deepseek
+        defaultContextWindow: 1000000
+        defaultMaxTokens: 65536
+        models:
+          - id: deepseek/deepseek-v4-flash
+            name: DeepSeek V4 Flash (Verified)
+            contextWindow: 1000000
+            maxTokens: 65536
+          - id: deepseek/deepseek-v4-pro
+            name: DeepSeek V4 Pro (Verified)
+            contextWindow: 1000000
+            maxTokens: 65536
+
+- insert:
+    - id: dsh-turbo-agent
+      name: '@dsh-external/dsh-turbo-agent'
+      config:
+        host: 127.0.0.1
+        port: 18888
+        apiKeyEnv: DEEPSEEK_API_KEY
+        startupTimeoutMs: 60000
+        workDir: !!js dshHomePath('turbo-agent')

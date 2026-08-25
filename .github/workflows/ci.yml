@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check JavaScript
+        shell: pwsh
+        run: |
+          node --check lib/index.js
+          node --test test/plugin.test.mjs
+      - name: Check Python
+        shell: pwsh
+        run: |
+          python -m py_compile python/supervised_turbo.py python/dsh_backend.py python/configure_candidates.py
+          $env:PYTHONPATH = Join-Path $PWD 'python'
+          python -m unittest discover -s test -p 'test_*.py' -v
+          python -m pip check
+      - name: Check PowerShell
+        shell: pwsh
+        run: |
+          [void][scriptblock]::Create((Get-Content -Raw scripts/Install.ps1))
+          [void][scriptblock]::Create((Get-Content -Raw scripts/Set-TurboAgentCandidates.ps1))

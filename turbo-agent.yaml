@@ -1,0 +1,39 @@
+log_dir: dsh
+
+backend:
+  models:
+    - name: deepseek/deepseek-v4-flash
+      api_key: $DEEPSEEK_API_KEY
+      # Any integer 1-16. Official self-verification tiers: 3 and 5.
+      num_candidates: 3
+      temperature: 1
+      thinking: high
+      max_tokens: 65536
+    - name: deepseek/deepseek-v4-pro
+      api_key: $DEEPSEEK_API_KEY
+      # Any integer 1-16. Official self-verification tiers: 3 and 5.
+      num_candidates: 3
+      temperature: 1
+      thinking: high
+      max_tokens: 65536
+
+verifier:
+  model:
+    name: deepseek/deepseek-v4-flash
+    api_key: $DEEPSEEK_API_KEY
+  majority_voting: true
+  method:
+    name: pivot_tournament
+    pivots: 2
+    n_verifications: 1
+    seed: 0
+    note: >-
+      There is no reference solution available. Judge each trajectory only by
+      how plausibly it completed the requested task correctly and verified its
+      observable result.
+    criteria:
+      - name: Task Success
+        description: >-
+          Did the response correctly and completely advance the current agent
+          step, preserve valid tool calls, and ground its claims in observable
+          results rather than narration?
