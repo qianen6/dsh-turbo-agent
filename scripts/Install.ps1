@@ -26,7 +26,12 @@ if (-not (Test-Path -LiteralPath $runtimeConfig)) {
     Copy-Item -LiteralPath (Join-Path $pluginRoot 'turbo-agent.yaml') -Destination $runtimeConfig
 }
 
+$presetSource = Join-Path $pluginRoot 'preset\turbo-agent'
+$presetTarget = Join-Path $dshHome '.agent-presets\turbo-agent'
+New-Item -ItemType Directory -Force -Path $presetTarget | Out-Null
+Copy-Item -Path (Join-Path $presetSource '*') -Destination $presetTarget -Recurse -Force
+
 & $DshCmd plugin --profile $Profile add $pluginRoot
 if ($LASTEXITCODE -ne 0) { throw 'DeepSeek Harness rejected the plugin installation.' }
 
-Write-Host 'DSH TurboAgent installed. Restart DeepSeek Harness, then select provider TurboAgent Verified.' -ForegroundColor Green
+Write-Host 'DSH TurboAgent installed. Restart Harness, then select TurboAgent 模式.' -ForegroundColor Green

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
-import { __test, normalizeConfig, proxyBaseURL } from '../lib/index.js'
+import { __test, normalizeConfig, proxyBaseURL, readModeSettings } from '../lib/index.js'
 
 test('normalizes the safe loopback defaults', () => {
   const config = normalizeConfig({ workDir: 'C:\\tmp\\turbo-test' })
@@ -32,4 +35,27 @@ test('publishes the two configured verified model ids', () => {
     'deepseek/deepseek-v4-flash',
     'deepseek/deepseek-v4-pro',
   ])
+})
+
+test('reads mode candidates and common reasoning effort', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-turbo-settings-'))
+  const path = join(directory, 'turbo-agent.yaml')
+  writeFileSync(path, `backend:
+  models:
+    - name: deepseek/deepseek-v4-flash
+      num_candidates: 5
+      thinking: low
+    - name: deepseek/deepseek-v4-pro
+      num_candidates: 3
+      thinking: low
+`)
+  try {
+    assert.deepEqual(readModeSettings(path), {
+      flashCandidates: 5,
+      proCandidates: 3,
+      reasoningEffort: 'low',
+    })
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })

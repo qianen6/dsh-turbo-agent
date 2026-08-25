@@ -5,7 +5,8 @@ integration for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 Tested with DeepSeek Harness `0.1.1-rc.2`, TurboAgent `0.2.1`, and
 LLM-as-a-Verifier `0.2.0` on Windows.
 
-The plugin starts a pinned Python TurboAgent environment, reuses the Harness
+The plugin installs a selectable **TurboAgent 模式**, starts a pinned Python
+TurboAgent environment, reuses the Harness
 `DEEPSEEK_API_KEY` credential reference without writing the secret to disk, and
 adds a `turbo-agent` OpenAI-compatible route through the shipped `llm-pi-ai`
 adapter. The native `deepseek-official` route is not changed.
@@ -14,6 +15,10 @@ adapter. The native `deepseek-official` route is not changed.
 
 - `turbo-agent / deepseek/deepseek-v4-flash`
 - `turbo-agent / deepseek/deepseek-v4-pro`
+
+Ordinary presets keep their normal model route. Selecting **TurboAgent 模式**
+automatically maps the session's Flash/Pro choice to the matching verified
+route; users do not need to change the provider manually.
 
 Each request generates three candidates from the model selected in Harness;
 Flash and Pro are never mixed into one candidate pool. DeepSeek V4 Flash
@@ -38,10 +43,21 @@ cd dsh-turbo-agent
 The installer creates a repository-local `.venv`, installs the pinned Python
 dependency, copies the non-secret configuration to
 `%USERPROFILE%\.dsh\turbo-agent\turbo-agent.yaml` if absent, and adds the
-plugin to the selected Harness profile. Restart Harness and choose provider
-**TurboAgent Verified**.
+plugin to the selected Harness profile and installs the Agent preset. Restart
+Harness and choose **TurboAgent 模式** from the mode selector.
 
-## Candidate count
+## Mode settings
+
+Open **Settings → TurboAgent** in Harness to configure:
+
+- Flash candidate concurrency: 1–16
+- Pro candidate concurrency: 1–16
+- Reasoning effort: `off`, `low`, `high`, or `max`
+
+Saving restarts only the managed proxy. Harness and existing conversations stay
+online. The values are stored in the non-secret runtime YAML.
+
+### Command-line configuration
 
 Flash and Pro are independently configurable from 1 through 16 candidates.
 The official self-verification tiers, Best-of-3 and Best-of-5, are included.
@@ -49,6 +65,7 @@ For example:
 
 ```powershell
 .\scripts\Set-TurboAgentCandidates.ps1 -Flash 3 -Pro 5
+.\scripts\Set-TurboAgentCandidates.ps1 -ReasoningEffort max
 ```
 
 The plugin watches `~/.dsh/turbo-agent/turbo-agent.yaml` and automatically

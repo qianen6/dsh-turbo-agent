@@ -1,0 +1,5 @@
+The TurboAgent preset composition is derived from the Standard preset shipped
+by DeepSeek Harness 0.1.1-rc.2, Copyright DeepSeek, under the MIT License.
+
+TurboAgent is Copyright its contributors and distributed under Apache-2.0.
+LLM-as-a-Verifier is Copyright its contributors and distributed under MIT.

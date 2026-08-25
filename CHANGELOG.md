@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 - 2026-08-25
+
+- Add a selectable `TurboAgent 模式` Agent preset based on the official Standard preset.
+- Route only agents using that preset through the TurboAgent provider.
+- Add a native Harness settings page for Flash/Pro candidate counts and reasoning effort.
+- Support `off`, `low`, `high`, and `max` reasoning with automatic proxy hot reload.
+- Add a same-origin, size-bounded settings API for the browser page.
+
 ## 0.1.0 - 2026-08-25
 
 - Add a managed, loopback-only TurboAgent process for DeepSeek Harness.

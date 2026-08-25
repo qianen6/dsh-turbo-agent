@@ -21,7 +21,8 @@ jobs:
         shell: pwsh
         run: |
           node --check lib/index.js
-          node --test test/plugin.test.mjs
+          node --check lib/client.js
+          node --test test/*.test.mjs
       - name: Check Python
         shell: pwsh
         run: |
